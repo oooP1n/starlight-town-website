@@ -166,7 +166,7 @@
       var me = Auth.currentUser();
       t.replies.push({ author: me ? me.name : "游客", time: Date.now(), body: body });
       save(threads);
-      Auth.addReply();
+      if (Auth.current()) Auth.addReply();
       renderDetail(t);
     };
     window.scrollTo(0, 0);
@@ -193,7 +193,7 @@
     if (!t.title || !t.body) return;
     threads.push(t);
     save(threads);
-    Auth.addPost();
+    if (Auth.current()) Auth.addPost();
     currentSection = "all"; renderTabs(); renderList();
   });
   document.getElementById("searchBox").addEventListener("input", renderList);

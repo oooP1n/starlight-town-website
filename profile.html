@@ -82,14 +82,17 @@ document.addEventListener("DOMContentLoaded", function () {
       "</section>";
     document.getElementById("bindBtn").onclick = function () {
       var msg = document.getElementById("bindMsg");
-      var err = Auth.bindEmail(document.getElementById("bindEmail").value);
-      if (err) { msg.style.color = "#ff3b30"; msg.textContent = err; }
-      else { msg.style.color = "#34c759"; msg.textContent = "绑定成功 ✓"; render(); }
+      Auth.bindEmail(document.getElementById("bindEmail").value).then(function (err) {
+        if (err) { msg.style.color = "#ff3b30"; msg.textContent = err; }
+        else { msg.style.color = "#34c759"; msg.textContent = "绑定成功 ✓"; render(); }
+      });
     };
     var sb = document.getElementById("signBtn");
     if (!signed) sb.onclick = function () {
-      var msg = Auth.signIn();
-      render();
+      Auth.signIn().then(function (err) {
+        if (err) { alert(err); }
+        render();
+      });
     };
     document.getElementById("logoutBtn").onclick = function () { Auth.logout(); location.href = "index.html"; };
   }

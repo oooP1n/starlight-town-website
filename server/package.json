@@ -1,0 +1,17 @@
+{
+  "name": "starlight-town-website-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "星光小镇官网后端：静态站点 + 账号 API + JSON 数据文件",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.9.14"
+  }
+}

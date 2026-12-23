@@ -1,34 +1,36 @@
-/* 星光小镇 — 账号系统（纯前端演示，localStorage 存储）
-   生产部署时应替换为后端 API（密码哈希+服务端会话）。
+/* 星光小镇 — 账号系统（后端 API + 服务端 JSON 数据文件）
    货币体系（参考社区论坛惯例，自定数值）：
    金粒（活跃积分，发帖回帖获得）· 金锭（通用货币，9金粒=1金锭）
    钻石（高级货币，签到/荣誉获得）· 绿宝石（商城道具货币，预留） */
 (function () {
   "use strict";
 
-  var USERS_KEY = "site-users";
   var SESSION_KEY = "site-session";
 
-  function loadUsers() {
-    try {
-      var d = JSON.parse(localStorage.getItem(USERS_KEY));
-      if (d && typeof d === "object" && !Array.isArray(d)) {
-        var clean = {};
-        for (var k in d) {
-          if (Object.prototype.hasOwnProperty.call(d, k) && d[k] && typeof d[k] === "object") clean[k] = d[k];
-        }
-        return clean;
-      }
-    } catch (e) {}
-    return {};
+  function current() {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) { return null; }
   }
-  function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+  function setSession(data) { localStorage.setItem(SESSION_KEY, JSON.stringify(data)); }
+  function clearSession() { localStorage.removeItem(SESSION_KEY); }
+  function notify() { document.dispatchEvent(new CustomEvent("auth-changed")); }
 
-  function hash(str) {
-    /* 演示用哈希；非密码学安全，仅避免明文存储 */
-    var h = 5381;
-    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
-    return "h" + h.toString(16);
+  function api(path, method, body) {
+    var headers = { "Content-Type": "application/json" };
+    var s = current();
+    if (s && s.token) headers["Authorization"] = "Bearer " + s.token;
+    return fetch(path, {
+      method: method,
+      headers: headers,
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) { return r.json(); });
+  }
+  function adopt(resp) {
+    /* 成功后用后端返回的 user 刷新本地快照 */
+    if (resp && resp.ok && resp.user) {
+      var s = current();
+      setSession({ name: resp.user.name, token: s ? s.token : resp.token, user: resp.user, at: Date.now() });
+    }
+    return resp;
   }
 
   var Auth = {
@@ -39,119 +41,60 @@
       { key: "emerald", name: "绿宝石", icon: "🟢" }
     ],
 
-    users: function () { return loadUsers(); },
-
-    hasUser: function (name) {
-      return Object.prototype.hasOwnProperty.call(loadUsers(), name);
-    },
-
-    current: function () {
-      try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) { return null; }
-    },
+    current: current,
     currentUser: function () {
-      var s = this.current();
-      if (!s) return null;
-      var u = loadUsers()[s.name];
-      return u ? { name: s.name, profile: u } : null;
+      var s = current();
+      return s && s.user ? { name: s.name, profile: s.user } : null;
     },
-    login: function (name, pass) {
-      var users = loadUsers();
-      var u = this.hasUser(name) ? users[name] : null;
-      if (!u || u.pass !== hash(pass)) return "用户名或密码错误";
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ name: name, at: Date.now() }));
-      return null;
-    },
-    register: function (name, pass) {
-      name = name.trim();
-      if (!name || name.length < 2 || name.length > 16) return "用户名需 2-16 个字符";
-      if (!/^[A-Za-z0-9_\u4e00-\u9fa5]+$/.test(name)) return "用户名只能含中文、字母、数字、下划线";
-      if (!pass || pass.length < 6) return "密码至少 6 位";
-      var users = loadUsers();
-      if (this.hasUser(name)) return "该用户名已被注册";
-      users[name] = {
-        pass: hash(pass),
-        created: Date.now(),
-        curr: { gold: 20, ingot: 2, diamond: 0, emerald: 0 },
-        signin: "",          /* 最近签到日期 YYYY-MM-DD */
-        posts: 0, replies: 0,
-        title: "新手上路",
-        badges: []
-      };
-      saveUsers(users);
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ name: name, at: Date.now() }));
-      return null;
-    },
-    logout: function () { localStorage.removeItem(SESSION_KEY); },
 
-    update: function (mutator) {
-      var s = this.current();
-      if (!s) return;
-      var users = loadUsers();
-      if (this.hasUser(s.name)) { mutator(users[s.name]); saveUsers(users); }
+    login: function (name, pass) {
+      return api("/api/login", "POST", { name: name, pass: pass }).then(function (r) {
+        if (!r.ok) return r.error;
+        setSession({ name: r.user.name, token: r.token, user: r.user, at: Date.now() });
+        notify();
+        return null;
+      });
     },
-    award: function (curr, n) {
-      this.update(function (u) { u.curr[curr] = (u.curr[curr] || 0) + n; });
+    register: function (name, pass, email) {
+      return api("/api/register", "POST", { name: name, pass: pass, email: email || "" }).then(function (r) {
+        if (!r.ok) return r.error;
+        setSession({ name: r.user.name, token: r.token, user: r.user, at: Date.now() });
+        notify();
+        return null;
+      });
+    },
+    logout: function () { clearSession(); },
+
+    signIn: function () {
+      return api("/api/signin", "POST").then(function (r) {
+        if (!r.ok) return r.error;
+        adopt(r);
+        return r.message || null;
+      });
+    },
+    bindEmail: function (email) {
+      return api("/api/bind-email", "POST", { email: email }).then(function (r) {
+        if (!r.ok) return r.error;
+        adopt(r);
+        return null;
+      });
     },
     addPost: function () {
-      this.update(function (u) { u.posts++; u.curr.gold += 5; u.curr.ingot += 1; });
+      return api("/api/add-post", "POST").then(adopt);
     },
     addReply: function () {
-      this.update(function (u) { u.replies++; u.curr.gold += 2; });
+      return api("/api/add-reply", "POST").then(adopt);
     },
 
-    /* ---------- 邮箱绑定与密码重置 ----------
-       演示版：验证码在前端生成并直接提示（模拟邮件送达）。
-       生产部署：requestReset 应改为调用后端 API，由 SMTP/邮件服务下发验证码。 */
-    _resetCodes: {},   /* name -> {code, expire} */
-
-    bindEmail: function (email) {
-      email = email.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "邮箱格式不正确";
-      var users = loadUsers(), s = this.current();
-      for (var k in users) {
-        if (Object.prototype.hasOwnProperty.call(users, k) && users[k].email === email && k !== s.name) {
-          return "该邮箱已被其他账号绑定";
-        }
-      }
-      this.update(function (u) { u.email = email; });
-      return null;
-    },
     requestReset: function (name, email) {
-      var u = this.hasUser(name.trim()) ? loadUsers()[name.trim()] : null;
-      if (!u) return "用户不存在";
-      if (!u.email) return "该账号尚未绑定邮箱";
-      if (u.email !== email.trim()) return "邮箱与账号不匹配";
-      var code = String(Math.floor(100000 + Math.random() * 900000));
-      this._resetCodes[name.trim()] = { code: code, expire: Date.now() + 10 * 6e4 };
-      /* 演示版：真实环境此码通过邮件发送，绝不返回给页面 */
-      return { ok: true, demoCode: code };
+      return api("/api/request-reset", "POST", { name: name, email: email }).then(function (r) {
+        return r.ok ? null : r.error;
+      });
     },
     resetPassword: function (name, code, newPass) {
-      var rec = this._resetCodes[name.trim()];
-      if (!rec || rec.expire < Date.now()) return "验证码已失效，请重新获取";
-      if (rec.code !== code.trim()) return "验证码错误";
-      if (!newPass || newPass.length < 6) return "新密码至少 6 位";
-      var users = loadUsers();
-      if (!this.hasUser(name.trim())) return "用户不存在";
-      users[name.trim()].pass = hash(newPass);
-      saveUsers(users);
-      delete this._resetCodes[name.trim()];
-      return null;
-    },
-
-    today: function () {
-      var d = new Date();
-      return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-    },
-    signIn: function () {
-      var msg = null;
-      this.update(function (u) {
-        if (u.signin === Auth.today()) { msg = "今天已签到过啦"; return; }
-        u.signin = Auth.today();
-        u.curr.gold += 5; u.curr.diamond += 1;
-        msg = "签到成功：+5 金粒 +1 钻石";
+      return api("/api/reset-password", "POST", { name: name, code: code, newPass: newPass }).then(function (r) {
+        return r.ok ? null : r.error;
       });
-      return msg;
     },
 
     /* ---------- 导航用户区 ---------- */
@@ -200,43 +143,50 @@
         var mode = d.dataset.mode;
         var name = document.getElementById("aUser").value;
         var pass = document.getElementById("aPass").value;
+        var email = document.getElementById("aEmail").value;
         var errEl = document.getElementById("authErr"), okEl = document.getElementById("authOk");
         errEl.textContent = ""; okEl.textContent = "";
-        var err = null;
+
         if (mode === "login") {
-          err = Auth.login(name, pass);
-        } else if (mode === "reg") {
-          err = Auth.register(name, pass);
-          if (!err) {
-            var email = document.getElementById("aEmail").value;
-            if (email) {
-              var eErr = Auth.bindEmail(email);
-              if (eErr) err = "注册成功，但邮箱绑定失败：" + eErr + "（可稍后在个人中心绑定）";
+          Auth.login(name, pass).then(function (err) {
+            if (err) errEl.textContent = err;
+            else {
+              d.close();
+              Auth.renderUserArea();
             }
-          }
-        } else if (mode === "reset") {
-          var r = Auth.requestReset(name, document.getElementById("aEmail").value);
-          if (typeof r === "string") err = r;
-          else {
-            Auth._mode("reset2");
-            okEl.innerHTML = "验证码已发送至绑定邮箱。<br><b>演示环境直接显示验证码：" + r.demoCode + "</b>（10 分钟内有效；正式版由邮件下发）";
-            document.getElementById("aCode").focus();
-            return;
-          }
-        } else if (mode === "reset2") {
-          if (pass !== document.getElementById("aPass2").value) err = "两次输入的新密码不一致";
-          else {
-            err = Auth.resetPassword(name, document.getElementById("aCode").value, pass);
-            if (!err) {
+          });
+        } else if (mode === "reg") {
+          Auth.register(name, pass, email).then(function (err) {
+            if (err) errEl.textContent = err;
+            else {
               d.close();
               Auth._mode("login");
               Auth.renderUserArea();
-              document.dispatchEvent(new CustomEvent("auth-changed"));
-              return;
             }
+          });
+        } else if (mode === "reset") {
+          Auth.requestReset(name, email).then(function (err) {
+            if (err) errEl.textContent = err;
+            else {
+              Auth._mode("reset2");
+              okEl.innerHTML = "验证码已发送至绑定邮箱（10 分钟内有效），请查收。";
+              document.getElementById("aCode").focus();
+            }
+          });
+        } else if (mode === "reset2") {
+          if (pass !== document.getElementById("aPass2").value) {
+            errEl.textContent = "两次输入的新密码不一致";
+          } else {
+            Auth.resetPassword(name, document.getElementById("aCode").value, pass).then(function (err) {
+              if (err) errEl.textContent = err;
+              else {
+                d.close();
+                Auth._mode("login");
+                Auth.renderUserArea();
+              }
+            });
           }
         }
-        if (err) errEl.textContent = err;
       };
     },
     _mode: function (mode) {
