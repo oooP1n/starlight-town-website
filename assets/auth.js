@@ -10,7 +10,16 @@
   var SESSION_KEY = "site-session";
 
   function loadUsers() {
-    try { var d = JSON.parse(localStorage.getItem(USERS_KEY)); if (d && typeof d === "object") return d; } catch (e) {}
+    try {
+      var d = JSON.parse(localStorage.getItem(USERS_KEY));
+      if (d && typeof d === "object" && !Array.isArray(d)) {
+        var clean = {};
+        for (var k in d) {
+          if (Object.prototype.hasOwnProperty.call(d, k) && d[k] && typeof d[k] === "object") clean[k] = d[k];
+        }
+        return clean;
+      }
+    } catch (e) {}
     return {};
   }
   function saveUsers(u) { localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
@@ -32,6 +41,10 @@
 
     users: function () { return loadUsers(); },
 
+    hasUser: function (name) {
+      return Object.prototype.hasOwnProperty.call(loadUsers(), name);
+    },
+
     current: function () {
       try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) { return null; }
     },
@@ -43,7 +56,7 @@
     },
     login: function (name, pass) {
       var users = loadUsers();
-      var u = users[name];
+      var u = this.hasUser(name) ? users[name] : null;
       if (!u || u.pass !== hash(pass)) return "用户名或密码错误";
       localStorage.setItem(SESSION_KEY, JSON.stringify({ name: name, at: Date.now() }));
       return null;
@@ -54,7 +67,7 @@
       if (!/^[A-Za-z0-9_\u4e00-\u9fa5]+$/.test(name)) return "用户名只能含中文、字母、数字、下划线";
       if (!pass || pass.length < 6) return "密码至少 6 位";
       var users = loadUsers();
-      if (users[name]) return "该用户名已被注册";
+      if (this.hasUser(name)) return "该用户名已被注册";
       users[name] = {
         pass: hash(pass),
         created: Date.now(),
@@ -74,7 +87,7 @@
       var s = this.current();
       if (!s) return;
       var users = loadUsers();
-      if (users[s.name]) { mutator(users[s.name]); saveUsers(users); }
+      if (this.hasUser(s.name)) { mutator(users[s.name]); saveUsers(users); }
     },
     award: function (curr, n) {
       this.update(function (u) { u.curr[curr] = (u.curr[curr] || 0) + n; });
@@ -95,12 +108,16 @@
       email = email.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "邮箱格式不正确";
       var users = loadUsers(), s = this.current();
-      for (var k in users) if (users[k].email === email && k !== s.name) return "该邮箱已被其他账号绑定";
+      for (var k in users) {
+        if (Object.prototype.hasOwnProperty.call(users, k) && users[k].email === email && k !== s.name) {
+          return "该邮箱已被其他账号绑定";
+        }
+      }
       this.update(function (u) { u.email = email; });
       return null;
     },
     requestReset: function (name, email) {
-      var u = loadUsers()[name.trim()];
+      var u = this.hasUser(name.trim()) ? loadUsers()[name.trim()] : null;
       if (!u) return "用户不存在";
       if (!u.email) return "该账号尚未绑定邮箱";
       if (u.email !== email.trim()) return "邮箱与账号不匹配";
@@ -115,7 +132,7 @@
       if (rec.code !== code.trim()) return "验证码错误";
       if (!newPass || newPass.length < 6) return "新密码至少 6 位";
       var users = loadUsers();
-      if (!users[name.trim()]) return "用户不存在";
+      if (!this.hasUser(name.trim())) return "用户不存在";
       users[name.trim()].pass = hash(newPass);
       saveUsers(users);
       delete this._resetCodes[name.trim()];
