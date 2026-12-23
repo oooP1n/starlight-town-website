@@ -12,9 +12,4 @@
 
 ## 部署
 
-推送到 `main` 分支后由 GitHub Actions 自动部署到 VPS，见 `.github/workflows/deploy.yml`。
-
-所需配置：
-
-- Secrets：`VPS_HOST`、`VPS_PORT`、`VPS_USER`、`VPS_SSH_KEY`
-- Variables：`WEB_ROOT`（VPS 上的网站根目录绝对路径）
+推送到 `main` 分支后，VPS 上的定时任务自动拉取最新代码并发布到 IIS 网站根目录（约 1 分钟生效）。
