@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>个人中心 · 星光小镇</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html">星光小镇</a>
+    <nav class="nav-links">
+      <a href="index.html">首页</a>
+      <a href="forum.html">服务器论坛</a>
+      <a href="mc-forum.html">MC 论坛</a>
+      <a href="gradient.html">渐变文字</a>
+    </nav>
+    <div id="userArea" class="user-area"></div>
+    <button class="theme-toggle" id="themeToggle" aria-label="切换深浅色">◐</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero hero-small">
+    <h1>个人中心</h1>
+    <p class="hero-sub">账号信息 · 论坛货币 · 每日签到 · 道具商城。</p>
+  </section>
+
+  <div id="profileRoot"></div>
+</main>
+
+<footer class="footer">
+  <p>星光小镇服务器 · 玩家社区自营 · 与 Mojang / Microsoft 无从属关系</p>
+</footer>
+
+<script src="assets/common.js"></script>
+<script src="assets/auth.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (!Auth.current()) {
+    var root = document.getElementById("profileRoot");
+    root.innerHTML = '<section class="section"><div class="gate">' +
+      '<div class="gate-card"><h2>登录后查看</h2><p>个人中心仅对注册用户开放。</p>' +
+      '<div class="gate-actions"><button class="btn btn-primary" id="pl">登录</button>' +
+      '<button class="btn" id="pr">注册账号</button></div></div></div></section>';
+    document.getElementById("pl").onclick = function(){Auth.showDialog("login");};
+    document.getElementById("pr").onclick = function(){Auth.showDialog("reg");};
+    document.addEventListener("auth-changed", function(){ location.reload(); });
+    return;
+  }
+  function render() {
+    var me = Auth.currentUser();
+    var u = me.profile;
+    var curHtml = Auth.CURRENCIES.map(function (c) {
+      return '<div class="stat"><b>' + (u.curr[c.key] || 0) + '</b><span>' + c.icon + " " + c.name + "</span></div>";
+    }).join("");
+    var signed = u.signin === Auth.today();
+    document.getElementById("profileRoot").innerHTML =
+      '<section class="section">' +
+      '<div class="profile-head"><span class="user-avatar av-lg" style="background:' + window.__avColor(me.name) + '">' +
+      me.name.charAt(0).toUpperCase() + "</span>" +
+      '<div><h2>' + me.name + '</h2><p class="muted" style="margin-top:4px">头衔：' + (u.title || "新手上路") +
+      " · 注册于 " + new Date(u.created).toLocaleDateString() + "</p></div>" +
+      '<div class="profile-actions"><button class="btn btn-primary" id="signBtn" ' + (signed ? "disabled" : "") + ">" +
+      (signed ? "今日已签到" : "每日签到（+5金粒 +1💎）") + "</button>" +
+      '<button class="btn" id="logoutBtn">退出登录</button></div></div>' +
+      '<div class="panel" style="margin-top:24px"><h3>论坛货币</h3><div class="stats">' + curHtml + "</div>" +
+      '<p class="muted small" style="margin-top:12px">获取途径：发帖 +5金粒/1金锭 · 回帖 +2金粒 · 每日签到 +5金粒/1钻石 · 金锭=9金粒（可兑换）</p></div>' +
+      '<div class="panel"><h3>社区数据</h3><div class="stats">' +
+      '<div class="stat"><b>' + (u.posts || 0) + "</b><span>发帖</span></div>" +
+      '<div class="stat"><b>' + (u.replies || 0) + "</b><span>回帖</span></div>" +
+      '<div class="stat"><b>' + (u.badges || []).length + "</b><span>勋章</span></div></div></div>" +
+      '<div class="panel"><h3>账号安全</h3>' +
+      '<div class="bind-row"><span class="muted small">绑定邮箱：' +
+      (u.email ? esc(u.email) : "未绑定（绑定后可通过邮箱找回密码）") + "</span>" +
+      '<input id="bindEmail" class="reply-box" style="width:auto;min-width:220px;margin:0" type="email" placeholder="' + (u.email ? "输入新邮箱换绑" : "输入邮箱") + '">' +
+      '<button class="btn btn-sm" id="bindBtn">' + (u.email ? "换绑" : "绑定") + "</button></div>" +
+      '<p class="muted small" id="bindMsg" style="margin-top:8px"></p></div>' +
+      '<div class="panel"><h3>道具商城（筹备中）</h3>' +
+      '<p class="muted small">未来可用金锭 / 绿宝石兑换：头衔框、勋章、论坛装扮、称号特效等道具。敬请期待。</p></div>' +
+      "</section>";
+    document.getElementById("bindBtn").onclick = function () {
+      var msg = document.getElementById("bindMsg");
+      var err = Auth.bindEmail(document.getElementById("bindEmail").value);
+      if (err) { msg.style.color = "#ff3b30"; msg.textContent = err; }
+      else { msg.style.color = "#34c759"; msg.textContent = "绑定成功 ✓"; render(); }
+    };
+    var sb = document.getElementById("signBtn");
+    if (!signed) sb.onclick = function () {
+      var msg = Auth.signIn();
+      render();
+    };
+    document.getElementById("logoutBtn").onclick = function () { Auth.logout(); location.href = "index.html"; };
+  }
+  render();
+});
+</script>
+</body>
+</html>

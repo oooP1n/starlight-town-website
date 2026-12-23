@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星光小镇 · Minecraft 服务器</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html">星光小镇</a>
+    <nav class="nav-links">
+      <a href="index.html" class="active">首页</a>
+      <a href="forum.html">服务器论坛</a>
+      <a href="mc-forum.html">MC 论坛</a>
+      <a href="gradient.html">渐变文字</a>
+      <a href="index.html#join">加入我们</a>
+    </nav>
+    <div id="userArea" class="user-area"></div>
+    <button class="theme-toggle" id="themeToggle" aria-label="切换深浅色">◐</button>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <p class="eyebrow">Java 版 Paper 26.2 · ViaVersion 多版本进入 · 生存 RPG</p>
+    <h1>一个值得长期游玩的世界。</h1>
+    <p class="hero-sub">装备、御魂、收藏品、领地 —— 这里是星光小镇。复制地址，即刻启程。</p>
+    <div class="hero-actions">
+      <span class="copy-chip" id="serverAddr" title="点击复制">
+        <code>1.uniyyy.com</code><span class="copy-hint">复制</span>
+      </span>
+      <a class="btn btn-primary" href="forum.html">进入论坛</a>
+    </div>
+  </section>
+
+  <!-- 特色 -->
+  <section class="section">
+    <h2>服务器特色</h2>
+    <div class="grid grid-3">
+      <div class="card">
+        <div class="card-icon">⚔️</div>
+        <h3>生存为主 · RPG 为趣</h3>
+        <p>全服五档稀有度：普通 / 精良 / 稀有 / 史诗 / 传说，自定义数值精心打磨。</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔮</div>
+        <h3>御魂宝石系统</h3>
+        <p>狂骨 · 木魅 · 心眼 · 钟灵 · 破势 · 镜姬六系御魂，镶嵌强化装备，自由构筑流派。</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🏆</div>
+        <h3>赛季传说装备</h3>
+        <p>「永夜骸骨」等赛季限定系列，ItemsAdder 定制 3D 模型与专属材质，赛季绝版可收藏。</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎁</div>
+        <h3>赛季循环玩法</h3>
+        <p>野外精英怪 → 赛季宝箱 → 钥匙开箱 → 5 合 1 汰换，传说档绝版保值。</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🏰</div>
+        <h3>等级副本线</h3>
+        <p>刷装备第二成长线，强度封顶史诗，稳步提升不掉队。</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🛡️</div>
+        <h3>领地 · 多世界 · 经济</h3>
+        <p>Residence 圈地、独立主城与主题世界，mcMMO 技能、拍卖行与点券经济。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 公告 -->
+  <section class="section">
+    <div class="section-head">
+      <h2>最新公告</h2>
+      <a class="link" href="forum.html#announcements">全部公告 →</a>
+    </div>
+    <div class="list" id="announcements">
+      <a class="row" href="forum.html">
+        <div class="row-main"><h3>收藏品体系上线</h3><p>遗宝 / 神奕收藏品宝箱已就位，传说池 0.67%。</p></div>
+        <time>12-09</time>
+      </a>
+      <a class="row" href="forum.html">
+        <div class="row-main"><h3>7 个插件完成版本更新</h3><p>CoreProtect 24.1、PlayerTitle 5.6.0 等，重启后生效。</p></div>
+        <time>12-09</time>
+      </a>
+      <a class="row" href="forum.html">
+        <div class="row-main"><h3>碎魂永夜 · 形态重铸</h3><p>碎魂永夜改为斧形态，数值保持不变。</p></div>
+        <time>12-09</time>
+      </a>
+    </div>
+  </section>
+
+  <!-- 加入 -->
+  <section class="section" id="join">
+    <h2>如何加入</h2>
+    <div class="steps">
+      <div class="step"><span class="step-num">1</span><div><h3>启动游戏</h3><p>Java 版客户端 26.2 及以上（ViaVersion 支持多版本进入）。</p></div></div>
+      <div class="step"><span class="step-num">2</span><div><h3>添加服务器</h3><p>多人游戏 → 添加服务器 → 粘贴上方地址。</p></div></div>
+      <div class="step"><span class="step-num">3</span><div><h3>开始游玩</h3><p>进服后按 T 输入 /menu 查看主菜单（示例）。</p></div></div>
+    </div>
+    <p class="muted">QQ 群：<span id="qqGroup">618801621</span> · 客户端整合包：<span id="clientPack">未定</span></p>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>星光小镇服务器 · 玩家社区自营 · 与 Mojang / Microsoft 无从属关系</p>
+  <nav><a href="forum.html">论坛</a> · <a href="mc-forum.html">MC 论坛</a></nav>
+</footer>
+
+<script src="assets/common.js"></script>
+<script src="assets/auth.js"></script>
+</body>
+</html>

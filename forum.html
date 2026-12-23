@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>服务器论坛 · 星光小镇</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-forum="server">
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html">星光小镇</a>
+    <nav class="nav-links">
+      <a href="index.html">首页</a>
+      <a href="forum.html" class="active">服务器论坛</a>
+      <a href="mc-forum.html">MC 论坛</a>
+      <a href="gradient.html">渐变文字</a>
+    </nav>
+    <div id="userArea" class="user-area"></div>
+    <button class="theme-toggle" id="themeToggle" aria-label="切换深浅色">◐</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero hero-small" id="forumContent">
+    <h1>服务器论坛</h1>
+    <p class="hero-sub">公告 · 攻略 · 交易 · 反馈 —— 星光小镇玩家的聚集地。发帖 +5 金粒 +1 金锭，回帖 +2 金粒。</p>
+  </section>
+
+  <div class="forum-layout" id="forumContent2">
+    <div class="forum-main">
+      <div class="toolbar">
+        <div class="tabs" id="sectionTabs"></div>
+        <input class="search" id="searchBox" type="search" placeholder="搜索帖子…">
+      </div>
+      <button class="btn btn-primary btn-sm" id="newThreadBtn">＋ 发布新帖</button>
+      <div class="list" id="threadList"></div>
+      <p class="empty muted" id="emptyHint" hidden>这个版块还没有帖子，来发第一帖吧。</p>
+    </div>
+
+    <aside class="forum-side">
+      <div class="panel">
+        <h3>版块</h3>
+        <ul id="sideSections" class="side-list"></ul>
+      </div>
+      <div class="panel">
+        <h3>社区数据</h3>
+        <div class="stats" id="forumStats"></div>
+      </div>
+      <div class="panel">
+        <h3>发帖须知</h3>
+        <p class="muted small">友善交流，禁止广告与人身攻击。违规帖将被移除。</p>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<dialog id="newThreadDialog" class="dialog">
+  <form id="newThreadForm" method="dialog">
+    <h2>发布新帖（+5 金粒 +1 金锭）</h2>
+    <label>版块<select id="ntSection"></select></label>
+    <label>标题<input id="ntTitle" type="text" maxlength="60" required placeholder="一句话说清主题"></label>
+    <label>正文<textarea id="ntBody" rows="6" required placeholder="支持换行"></textarea></label>
+    <div class="dialog-actions">
+      <button type="button" class="btn" id="ntCancel">取消</button>
+      <button type="submit" class="btn btn-primary">发布</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="footer">
+  <p>星光小镇服务器 · 玩家社区自营 · 与 Mojang / Microsoft 无从属关系</p>
+</footer>
+
+<script src="assets/common.js"></script>
+<script src="assets/auth.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (!Auth.requireAuth()) return;
+});
+</script>
+<script src="assets/forum.js"></script>
+</body>
+</html>
